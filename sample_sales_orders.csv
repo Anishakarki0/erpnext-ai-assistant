@@ -1,0 +1,5 @@
+Sales Order ID,Customer Name,Grand Total,Status
+DEMO-0001,Demo Customer A,12000,Completed
+DEMO-0002,Demo Customer B,25000,To Deliver
+DEMO-0003,Demo Customer A,15000,Completed
+DEMO-0004,Demo Customer C,10000,To Deliver

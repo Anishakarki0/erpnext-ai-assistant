@@ -1,0 +1,51 @@
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+*service-account*.json
+
+# Business data
+*.csv
+*.xlsx
+*.xls
+
+# Backup files
+*backup*
+*_before_*
+*.zip
+*.bak
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Testing cache
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Public synthetic sample data
+!/sample_sales_orders.csv
+
+# Original local prototype
+/main.py
