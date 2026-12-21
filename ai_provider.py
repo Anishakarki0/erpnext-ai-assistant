@@ -78,6 +78,52 @@ class OpenAIProvider:
             ) from None
 
 
+
+class GeminiProvider:
+    def __init__(self):
+        self.api_key = os.getenv("GEMINI_API_KEY", "").strip()
+        self.model = os.getenv("GEMINI_MODEL", "").strip()
+
+        if not self.api_key:
+            raise AIProviderError("GEMINI_API_KEY is not configured.")
+
+        if not self.model:
+            raise AIProviderError("GEMINI_MODEL is not configured.")
+
+    def generate(self, prompt):
+        try:
+            from google import genai
+            from google.genai import types
+
+            with genai.Client(
+                api_key=self.api_key,
+                vertexai=False,
+                http_options=types.HttpOptions(timeout=30000)
+            ) as client:
+                response = client.models.generate_content(
+                    model=self.model,
+                    contents=prompt["input"],
+                    config=types.GenerateContentConfig(
+                        system_instruction=prompt["instructions"],
+                        max_output_tokens=1000
+                    )
+                )
+
+                answer = response.text
+
+            if not answer or not answer.strip():
+                raise AIProviderError("AI returned an empty response.")
+
+            return answer.strip()
+
+        except AIProviderError:
+            raise
+        except Exception as error:
+            raise AIProviderError(
+                f"Gemini request failed: {type(error).__name__}"
+            ) from None
+
+
 def get_provider():
     provider = os.getenv("AI_PROVIDER", "mock").strip().lower()
 
@@ -86,6 +132,8 @@ def get_provider():
 
     if provider == "openai":
         return OpenAIProvider()
+    if provider == "gemini":
+        return GeminiProvider()
 
     raise AIProviderError(
         f"AI provider '{provider}' is not configured."
