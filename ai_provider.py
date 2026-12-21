@@ -1,4 +1,4 @@
-﻿import json
+import json
 import os
 
 from ai_engine import build_ai_prompt
@@ -33,11 +33,59 @@ class MockProvider:
         )
 
 
+class OpenAIProvider:
+    def __init__(self):
+        self.api_key = os.getenv("OPENAI_API_KEY", "").strip()
+        self.model = os.getenv("OPENAI_MODEL", "").strip()
+
+        if not self.api_key:
+            raise AIProviderError("OPENAI_API_KEY is not configured.")
+
+        if not self.model:
+            raise AIProviderError("OPENAI_MODEL is not configured.")
+
+    def generate(self, prompt):
+        try:
+            from openai import OpenAI
+
+            client = OpenAI(
+                api_key=self.api_key,
+                timeout=30.0,
+                max_retries=0
+            )
+
+            response = client.responses.create(
+                model=self.model,
+                instructions=prompt["instructions"],
+                input=prompt["input"],
+                max_output_tokens=1000,
+                store=False
+            )
+
+            answer = response.output_text
+
+            if not answer or not answer.strip():
+                raise AIProviderError("AI returned an empty response.")
+
+            return answer.strip()
+
+        except AIProviderError:
+            raise
+
+        except Exception as error:
+            raise AIProviderError(
+                f"AI request failed: {type(error).__name__}"
+            ) from None
+
+
 def get_provider():
     provider = os.getenv("AI_PROVIDER", "mock").strip().lower()
 
     if provider == "mock":
         return MockProvider()
+
+    if provider == "openai":
+        return OpenAIProvider()
 
     raise AIProviderError(
         f"AI provider '{provider}' is not configured."
