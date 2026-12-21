@@ -1,33 +1,24 @@
-import csv
 import os
-import subprocess
-import sys
+from pathlib import Path
 
-filename = os.environ.get("SALES_CSV_FILE", "sales_orders.csv")
+from data_loader import load_csv_orders
 
-result = subprocess.run(
-    [sys.executable, "csv_validator.py", filename],
-    capture_output=True,
-    text=True
-)
 
-if result.returncode != 0:
-    print("Cannot load Sales Orders:")
-    print(result.stdout.strip() or result.stderr.strip())
-    raise SystemExit(1)
+PROJECT_ROOT = Path(__file__).resolve().parent
 
-aliases = {
-    "Sales Order ID": "name",
-    "Customer Name": "customer",
-    "Grand Total": "grand_total",
-    "Status": "status"
-}
 
-with open(filename, newline="", encoding="utf-8-sig") as file:
-    sales_orders = [
-        {aliases.get(k, k): v for k, v in row.items()}
-        for row in csv.DictReader(file)
-    ]
+def load_sales_orders(filename=None):
+    if filename is None:
+        filename = os.environ.get("SALES_CSV_FILE")
 
-for order in sales_orders:
-    order["grand_total"] = float(order["grand_total"])
+    if not filename:
+        filename = PROJECT_ROOT / "sample_sales_orders.csv"
+
+    return load_csv_orders(filename)
+
+
+def __getattr__(name):
+    if name == "sales_orders":
+        return load_sales_orders()
+
+    raise AttributeError(name)

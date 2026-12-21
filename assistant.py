@@ -1,7 +1,25 @@
-﻿import subprocess
-import sys
+import os
+from pathlib import Path
 
 from ai_provider import ask_business_question, AIProviderError
+from data_loader import load_csv_orders, DataLoadError
+from sales_analyzer import analyze_sales_orders
+from customer_analyzer import analyze_customers
+from business_health import analyze_business_health
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+
+
+def load_business_data():
+    filename = os.environ.get("SALES_CSV_FILE")
+
+    if filename:
+        path = Path(filename)
+    else:
+        path = PROJECT_ROOT / "sample_sales_orders.csv"
+
+    return load_csv_orders(path)
 
 
 def show_menu():
@@ -17,13 +35,15 @@ def show_menu():
     print()
 
 
-def run_analysis(script):
+def run_analysis(report):
     try:
-        subprocess.run(
-            [sys.executable, script],
-            check=True
-        )
-    except subprocess.CalledProcessError:
+        orders = load_business_data()
+        report(orders)
+
+    except DataLoadError as error:
+        print(f"Unable to load business data: {error}")
+
+    except ValueError:
         print("Analysis failed. Please check your business data.")
 
 
@@ -40,46 +60,66 @@ def run_ai_assistant():
         return
 
     try:
-        from sales_data import sales_orders
+        orders = load_business_data()
 
-        response = ask_business_question(
-            question,
-            sales_orders
-        )
+        provider = os.environ.get(
+            "AI_PROVIDER", "mock"
+        ).strip().lower()
+
+        if provider != "mock":
+            configured_file = os.environ.get("SALES_CSV_FILE")
+
+            if configured_file:
+                print("External AI is disabled for custom datasets.")
+                print("Use the mock provider for private business data.")
+                return
+
+        response = ask_business_question(question, orders)
 
         print()
         print(response)
 
-    except (ValueError, AIProviderError) as error:
-        print(f"Error: {error}")
-
-    except (OSError, subprocess.CalledProcessError) as error:
+    except DataLoadError as error:
         print(f"Unable to load business data: {error}")
+
+    except AIProviderError as error:
+        print(f"AI provider error: {error}")
+
+    except ValueError:
+        print("Unable to analyze the supplied business data.")
 
 
 def main():
-    while True:
-        show_menu()
-        choice = input("Enter your choice (1-5): ").strip()
+    reports = {
+        "1": analyze_sales_orders,
+        "2": analyze_customers,
+        "3": analyze_business_health,
+    }
 
-        if choice == "1":
-            run_analysis("sales_analyzer.py")
+    try:
+        while True:
+            show_menu()
 
-        elif choice == "2":
-            run_analysis("customer_analyzer.py")
+            choice = input(
+                "Enter your choice (1-5): "
+            ).strip()
 
-        elif choice == "3":
-            run_analysis("business_health.py")
+            if choice in reports:
+                run_analysis(reports[choice])
 
-        elif choice == "4":
-            run_ai_assistant()
+            elif choice == "4":
+                run_ai_assistant()
 
-        elif choice == "5":
-            print("Thank you for using ERPNext AI Business Assistant!")
-            break
+            elif choice == "5":
+                print("Thank you for using ERPNext AI Business Assistant!")
+                break
 
-        else:
-            print("Invalid choice. Please enter a number from 1 to 5.")
+            else:
+                print("Invalid choice. Please enter a number from 1 to 5.")
+
+    except (KeyboardInterrupt, EOFError):
+        print()
+        print("ERPNext AI Business Assistant closed.")
 
 
 if __name__ == "__main__":

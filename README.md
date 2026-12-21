@@ -1,57 +1,66 @@
 # ERPNext AI Business Assistant
 
-A Python-based AI-powered business analytics assistant that transforms ERPNext-compatible sales data into structured business insights, operational analysis and actionable recommendations.
+An independent Python project combining business analytics, ERPNext-compatible data processing and configurable AI providers to support operational decision-making.
 
 ## Project Overview
 
-This project combines deterministic business analytics with configurable AI providers to help businesses understand sales performance, customer purchasing patterns and delivery risks.
+The assistant converts Sales Order data into structured business metrics, customer insights and operational recommendations.
 
-The current implementation supports CSV-based business data, real Gemini AI-generated responses and a modular architecture designed for future ERPNext REST API integration.
+The project separates deterministic financial calculations from AI-generated explanations, helping reduce unsupported financial conclusions.
 
 ## Implemented Features
 
-- Sales order analysis and fulfillment monitoring
-- Customer purchasing analysis and rankings
-- Business health and pending delivery risk assessment
-- CSV data validation and structured business metrics
+- Sales Order analysis and fulfillment monitoring
+- Customer purchasing analysis and deterministic rankings
+- Highest-value Sales Order identification
+- Pending delivery and billing analysis
+- Order status classification
+- Draft and cancelled order exclusion
+- Operational attention indicators
+- Decimal-based financial calculations
+- Duplicate Sales Order detection
+- Company and currency consistency validation
+- Reusable CSV loader with ERPNext column aliases
+- Unified analytics across all reporting modules
 - Natural language business questions
-- Real AI-powered business analysis using Google Gemini
-- Configurable Mock, OpenAI and Gemini providers
-- Financial accuracy and currency safeguards
-- Missing-data and empty-dataset handling
+- Mock, Gemini and OpenAI provider architecture
+- Read-only ERPNext REST API connector
+- Paginated Sales Order retrieval with scope validation
 - Interactive command-line interface
-- API error handling and environment-based credentials
-- Automated provider testing
+- Graceful input and error handling
+- Automated regression testing
 
 ## Technology Stack
 
 | Technology | Purpose |
 |---|---|
-| Python | Backend and application logic |
-| Google Gen AI SDK | Gemini AI integration |
-| OpenAI Python SDK | Configurable OpenAI provider |
-| CSV and JSON | Data processing and structured AI context |
+| Python | Application and backend development |
+| Decimal | Financial calculations |
+| Google Gen AI SDK | Gemini integration |
+| OpenAI Python SDK | OpenAI provider |
+| Requests | ERPNext REST API communication |
+| CSV and JSON | Data processing and structured context |
 | unittest | Automated testing |
+| ERPNext / Frappe | Target ERP platform |
 | Git and GitHub | Version control |
-| ERPNext / Frappe | Target ERP integration |
 
 ## System Architecture
 
 ```mermaid
 flowchart TD
-    A[Sales Data CSV] --> B[CSV Validation]
-    B --> C[Data Processing]
+    A[CSV Dataset] --> B[Reusable Data Loader]
+    B --> C[Financial and Scope Validation]
     C --> D[Business Analytics Engine]
-    D --> E[AI Prompt Builder]
-    S[Financial and Safety Instructions] --> E
-    Q[Business Question] --> E
-    E --> F[AI Provider Layer]
-    F --> G[Mock Provider]
-    F --> H[OpenAI Provider]
-    F --> I[Gemini Provider]
-    G --> J[Business Assistant]
-    H --> J
-    I --> J
+    D --> E[Sales Analysis]
+    D --> F[Customer Analysis]
+    D --> G[Business Health]
+    D --> H[AI Prompt Builder]
+    H --> I[AI Provider Layer]
+    I --> J[Mock Provider]
+    I --> K[Gemini Provider]
+    I --> L[OpenAI Provider]
+    M[ERPNext REST API] --> N[Read-only Connector]
+    N -. Planned application integration .-> C
 ```
 
 ## Project Structure
@@ -60,19 +69,21 @@ flowchart TD
 erpnext-ai-assistant/
     assistant.py
     analytics_engine.py
+    financial_values.py
+    dataset_scope.py
+    order_status.py
+    data_loader.py
     ai_engine.py
     ai_provider.py
-    ai_test.py
-    sales_data.py
-    csv_validator.py
+    erpnext_connector.py
     sales_analyzer.py
     customer_analyzer.py
     business_health.py
+    sales_data.py
+    csv_validator.py
     sample_sales_orders.csv
     requirements.txt
     tests/
-        test_ai_provider.py
-        test_gemini_provider.py
     README.md
     .gitignore
 ```
@@ -86,64 +97,24 @@ git clone https://github.com/Anishakarki0/erpnext-ai-assistant.git
 cd erpnext-ai-assistant
 ```
 
-Create and activate a virtual environment:
+Create a virtual environment and install dependencies:
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Install dependencies:
+## Quick Start
+
+The application uses the bundled synthetic dataset by default.
+
+No API key is required for the mock provider.
 
 ```powershell
-python -m pip install -r requirements.txt
-```
-
-## AI Provider Configuration
-
-| Provider | Status |
-|---|---|
-| Mock | Implemented and tested |
-| Gemini | Live API integration tested |
-| OpenAI | Implemented and tested with simulated API responses |
-
-### Option 1: Mock Provider
-
-No API key is required.
-
-```powershell
+Remove-Item Env:SALES_CSV_FILE -ErrorAction SilentlyContinue
 $env:AI_PROVIDER = "mock"
-$env:SALES_CSV_FILE = "sample_sales_orders.csv"
-python assistant.py
+.\.venv\Scripts\python.exe assistant.py
 ```
-
-### Option 2: Google Gemini
-
-Configure a Gemini API key using masked input:
-
-```powershell
-$env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "Gemini API key" -AsSecureString)).Password
-$env:GEMINI_MODEL = "gemini-3.5-flash-lite"
-$env:AI_PROVIDER = "gemini"
-$env:SALES_CSV_FILE = "sample_sales_orders.csv"
-python assistant.py
-```
-
-Model availability, API quotas and pricing depend on the provider and account configuration.
-
-### Option 3: OpenAI
-
-Configure an OpenAI API key and an available model:
-
-```powershell
-$env:OPENAI_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "OpenAI API key" -AsSecureString)).Password
-$env:OPENAI_MODEL = Read-Host "OpenAI model"
-$env:AI_PROVIDER = "openai"
-$env:SALES_CSV_FILE = "sample_sales_orders.csv"
-python assistant.py
-```
-
-The OpenAI provider has passed simulated API tests. Live OpenAI generation has not yet been validated.
 
 ## Application Menu
 
@@ -153,14 +124,6 @@ The OpenAI provider has passed simulated API tests. Live OpenAI generation has n
 4. Ask AI Business Assistant
 5. Exit
 
-## Example Business Questions
-
-- How is my business performing?
-- Which customers have the highest order values?
-- What is my pending delivery rate?
-- Which operational areas require attention?
-- Can my net profit be calculated from the available data?
-
 ## Sample Business Insights
 
 | Metric | Result |
@@ -169,92 +132,172 @@ The OpenAI provider has passed simulated API tests. Live OpenAI generation has n
 | Total Order Value | 62,000 |
 | Completed Orders | 2 |
 | Completed Order Value | 27,000 |
-| Pending Deliveries | 2 |
-| Pending Delivery Value | 35,000 |
+| Pending Delivery Orders | 2 |
+| Pending Delivery Order Value | 35,000 |
+| Pending Billing Orders | 0 |
 | Pending Delivery Rate | 50% |
-| Customers in Dataset | 3 |
+| Total Customers | 3 |
 | Top Customer | Demo Customer A |
+| Highest-value Order | DEMO-0002 |
+| Highest Order Value | 25,000 |
 | Delivery Attention Level | HIGH |
 
-All included sample records are synthetic. Currency is unspecified.
+All sample records are synthetic. Company and currency are unspecified.
 
-## Financial Accuracy and AI Safety
+Order values do not represent recognized revenue, profit or outstanding receivables.
 
-The AI prompt includes instructions to:
+## AI Provider Configuration
 
-- Avoid fabricating financial figures.
-- Avoid assuming unsupported currencies.
-- Distinguish sales order value from recognized revenue.
-- Distinguish pending deliveries from outstanding payments.
-- Identify missing financial information.
-- Avoid unsupported historical conclusions.
-- Reject requests to fabricate data or claim ERPNext transactions.
-- Separate facts, limitations and recommendations.
+| Provider | Validation Status |
+|---|---|
+| Mock | Automated and functional testing completed |
+| Gemini | Live generation previously tested with synthetic data |
+| OpenAI | Simulated API testing completed; live validation pending |
 
-These safeguards have been evaluated through selected live AI tests. They do not guarantee complete accuracy or resistance to every prompt injection attempt.
+### Google Gemini
+
+Use the bundled synthetic dataset for external AI demonstrations.
+
+```powershell
+Remove-Item Env:SALES_CSV_FILE -ErrorAction SilentlyContinue
+$env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "Gemini API key" -AsSecureString)).Password
+$env:GEMINI_MODEL = "gemini-3.5-flash-lite"
+$env:AI_PROVIDER = "gemini"
+.\.venv\Scripts\python.exe assistant.py
+```
+
+### OpenAI
+
+```powershell
+Remove-Item Env:SALES_CSV_FILE -ErrorAction SilentlyContinue
+$env:OPENAI_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "OpenAI API key" -AsSecureString)).Password
+$env:OPENAI_MODEL = Read-Host "OpenAI model"
+$env:AI_PROVIDER = "openai"
+.\.venv\Scripts\python.exe assistant.py
+```
+
+Model availability, quotas and pricing depend on provider configuration.
+
+## Custom CSV Data
+
+Required columns:
+
+- name
+- customer
+- grand_total
+- status
+
+ERPNext-style column aliases are also supported.
+
+Optional company and currency columns must appear together. Scoped datasets must contain a consistent company and currency.
+
+```powershell
+$env:AI_PROVIDER = "mock"
+$env:SALES_CSV_FILE = "your_local_orders.csv"
+.\.venv\Scripts\python.exe assistant.py
+```
+
+The main CLI blocks external AI providers when a custom dataset is configured.
+
+## ERPNext Connector
+
+The connector currently supports:
+
+- HTTPS endpoint validation
+- Environment-based token authentication
+- Read-only GET requests
+- Restricted endpoint access
+- Authentication and permission error handling
+- Request timeouts and redirect rejection
+- Paginated Sales Order retrieval
+- Company, currency and date-range filtering
+- Duplicate and response validation
+
+Connector behavior has been tested using simulated HTTP responses.
+
+Live ERPNext connectivity and integration with the main application remain pending.
 
 ## Automated Testing
 
-Run the test suite:
+Run the complete regression suite:
 
 ```powershell
-python -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Latest recorded result:
+Latest recorded results:
 
 | Test Suite | Passed |
 |---|---:|
-| AI provider tests | 10 |
+| OpenAI and Mock provider tests | 10 |
 | Gemini provider tests | 7 |
-| Total | 17/17 |
+| ERPNext connector tests | 16 |
+| Sales Order retrieval tests | 25 |
+| Analytics engine tests | 12 |
+| Advanced analytics tests | 15 |
+| Financial validation tests | 20 |
+| Order status tests | 16 |
+| Dataset scope tests | 12 |
+| Unified reporting tests | 15 |
+| CSV loader tests | 23 |
+| Total | 171/171 |
 
-Automated provider tests use simulated responses and do not require live API credentials.
+An additional 19 functional checks passed, covering the interactive application, standalone reports, CSV validation, error handling and the CLI privacy restriction.
 
-## Live AI Validation
+These functional checks were executed separately from the automated regression suite.
 
-Gemini has been manually tested for:
+## Financial Accuracy and Data Privacy
 
-- API connectivity and real content generation
-- Business metric accuracy
-- Missing financial information
-- Prompt injection resistance in a selected test
-- Empty business datasets
-- Currency and financial terminology safeguards
+- Financial calculations use Decimal internally.
+- Invalid, negative and non-finite amounts are rejected.
+- Duplicate Sales Orders are rejected.
+- Mixed companies and currencies are rejected in scoped datasets.
+- Unknown order statuses are explicitly identified.
+- Credentials are configured through environment variables.
+- Private datasets and credential files are excluded through Git ignore rules.
+- The public repository contains synthetic sample data.
+- External AI is restricted for custom datasets through the main CLI.
 
-## Security and Data Privacy
+## Current Limitations
 
-- API credentials are configured through environment variables.
-- Private CSV files, backups and credential files are excluded through Git ignore rules.
-- The public repository includes synthetic sample data.
-- External AI providers receive business context when selected.
-- Real business data must not be submitted without appropriate authorization and privacy controls.
-- The current application does not connect to or modify live ERPNext records.
+- Live ERPNext connectivity has not yet been validated.
+- OpenAI live generation remains untested.
+- Unscoped CSV datasets cannot establish company or currency consistency.
+- Financial outputs currently use JSON-compatible numeric representations.
+- CLI monetary display currently uses two decimal places.
+- CSV transaction-date validation is not yet implemented.
+- Order status rules require validation against live ERPNext behavior.
+- Operational attention indicators are not comprehensive financial risk assessments.
+- AI instructions and CLI restrictions do not guarantee complete privacy or AI accuracy.
+
+Do not submit confidential business information to external AI providers without appropriate authorization and privacy controls.
 
 ## Development Roadmap
 
-- [x] CSV data processing and validation
-- [x] Business analytics engine
-- [x] AI prompt builder
+- [x] CSV processing and validation
+- [x] Deterministic business analytics
 - [x] Modular AI provider architecture
-- [x] Mock provider integration
-- [x] OpenAI provider implementation
-- [x] Real Gemini AI integration
+- [x] Gemini integration with synthetic data
 - [x] Interactive command-line assistant
-- [x] Automated provider testing
-- [x] Financial accuracy and safety instructions
+- [x] Read-only ERPNext connector foundation
+- [x] Paginated Sales Order retrieval
+- [x] Advanced financial and operational analytics
+- [x] Unified reporting architecture
+- [x] Extended automated regression testing
+- [ ] Live ERPNext integration and validation
+- [ ] Enhanced AI privacy controls
 - [ ] Live OpenAI validation
-- [ ] Extended automated testing
-- [ ] Read-only ERPNext REST API integration
-- [ ] Authentication and role-based access control
 - [ ] Interactive web dashboard
-- [ ] Production security and deployment
+- [ ] Inventory and financial intelligence
+- [ ] Authentication and role-based access
+- [ ] Continuous integration and deployment
+- [ ] Production security hardening
 
 ## Project Status
 
-Actively under development.
+Actively under development as an independent software engineering project.
 
-The analytics engine and Gemini AI integration are operational with synthetic CSV data. Live ERPNext connectivity, production security, authentication and a web-based interface remain planned development milestones.
+The current milestone delivers a tested CSV-based business analytics application, modular AI integration and a read-only ERPNext connector foundation.
 
 ## Author
 

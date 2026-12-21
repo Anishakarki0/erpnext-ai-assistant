@@ -1,32 +1,66 @@
-from sales_data import sales_orders
+from analytics_engine import generate_business_metrics
 
-total_orders = len(sales_orders)
-pending_orders = [o for o in sales_orders if o["status"] == "To Deliver"]
-completed_orders = [o for o in sales_orders if o["status"] == "Completed"]
 
-pending_percentage = (len(pending_orders) / total_orders * 100) if total_orders else 0
+def analyze_business_health(orders):
+    metrics = generate_business_metrics(orders)
 
-print("ERPNext AI Business Assistant")
-print("=" * 45)
-print("BUSINESS HEALTH REPORT")
-print()
-print(f"Total Orders: {total_orders}")
-print(f"Completed Orders: {len(completed_orders)}")
-print(f"Pending Deliveries: {len(pending_orders)}")
-print(f"Pending Delivery Rate: {pending_percentage:.1f}%")
-print()
+    sales = metrics["sales"]
+    health = metrics["business_health"]
+    scope = metrics["dataset_scope"]
 
-if total_orders == 0:
-    print("Delivery Attention Level: NO DATA")
-    print("Recommendation: Import Sales Orders to generate a business health report.")
-    raise SystemExit(0)
+    print("ERPNext AI Business Assistant")
+    print("=" * 45)
+    print("BUSINESS HEALTH REPORT")
+    print()
 
-if pending_percentage >= 50:
-    print("Delivery Attention Level: HIGH")
-    print("Recommendation: Prioritize pending deliveries.")
-elif pending_percentage >= 25:
-    print("Delivery Attention Level: MODERATE")
-    print("Recommendation: Monitor outstanding deliveries.")
-else:
-    print("Delivery Attention Level: LOW")
-    print("Recommendation: Continue monitoring delivery performance.")
+    if scope["scope_verified"]:
+        print(f"Company: {scope['company']}")
+        print(f"Currency: {scope['currency']}")
+    else:
+        print("Company and currency: Unverified")
+
+    print()
+    print(f"Total Orders: {sales['total_orders']}")
+    print(f"Completed Orders: {sales['completed_orders']}")
+    print(f"Open Orders: {sales['open_orders']}")
+    print(f"Pending Deliveries: {sales['pending_orders']}")
+    print(f"Pending Billing: {sales['pending_billing_orders']}")
+    print(f"On Hold Orders: {sales['on_hold_orders']}")
+    print(f"Closed Orders: {sales['closed_orders']}")
+    print(f"Excluded Orders: {sales['excluded_orders']}")
+    print(f"Unknown Status Orders: {sales['unknown_status_orders']}")
+
+    rate = health["pending_delivery_rate"]
+    level = health["delivery_attention_level"]
+
+    print()
+    print(f"Pending Delivery Rate: {rate:.2f}%")
+    print(f"Delivery Attention Level: {level}")
+
+    recommendations = {
+        "NO DATA": "Import eligible Sales Orders for analysis.",
+        "UNKNOWN": "Review unrecognized statuses before assessing delivery risk.",
+        "HIGH": "Prioritize known pending deliveries.",
+        "MODERATE": "Monitor outstanding deliveries.",
+        "LOW": "Continue monitoring delivery performance.",
+    }
+
+    print()
+    print("BUSINESS RECOMMENDATIONS")
+    print(f"- {recommendations[level]}")
+
+    if sales["pending_billing_orders"]:
+        print("- Review orders requiring billing.")
+
+    if sales["on_hold_orders"]:
+        print("- Investigate orders currently on hold.")
+
+    print()
+    print("Note: Delivery attention is a status-based indicator,")
+    print("not a complete assessment of financial business health.")
+
+
+if __name__ == "__main__":
+    from sales_data import sales_orders
+
+    analyze_business_health(sales_orders)
