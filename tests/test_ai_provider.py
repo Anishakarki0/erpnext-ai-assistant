@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from ai_provider import (
     get_provider,
-    ask_business_question,
+    ask_demo_question,
     MockProvider,
     OpenAIProvider,
     AIProviderError
@@ -81,9 +81,7 @@ class TestAIProvider(unittest.TestCase):
                     output_text="Review pending deliveries."
                 )
 
-                answer = ask_business_question(
-                    "Analyze my business", self.orders
-                )
+                answer = ask_demo_question("overview")
 
                 self.assertEqual(
                     answer, "Review pending deliveries."
@@ -106,7 +104,7 @@ class TestAIProvider(unittest.TestCase):
                 with self.assertRaisesRegex(
                     AIProviderError, "empty response"
                 ):
-                    ask_business_question("Analyze sales", self.orders)
+                    ask_demo_question("sales")
 
     def test_timeout(self):
         with patch.dict(os.environ, self.config, clear=True):
@@ -118,7 +116,7 @@ class TestAIProvider(unittest.TestCase):
                 with self.assertRaisesRegex(
                     AIProviderError, "TimeoutError"
                 ):
-                    ask_business_question("Analyze sales", self.orders)
+                    ask_demo_question("sales")
 
     def test_api_failure(self):
         with patch.dict(os.environ, self.config, clear=True):
@@ -130,7 +128,7 @@ class TestAIProvider(unittest.TestCase):
                 with self.assertRaisesRegex(
                     AIProviderError, "RuntimeError"
                 ):
-                    ask_business_question("Analyze sales", self.orders)
+                    ask_demo_question("sales")
 
 
 if __name__ == "__main__":

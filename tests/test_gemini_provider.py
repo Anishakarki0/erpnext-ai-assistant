@@ -8,7 +8,7 @@ from ai_provider import (
     GeminiProvider,
     AIProviderError,
     get_provider,
-    ask_business_question
+    ask_demo_question
 )
 
 
@@ -67,9 +67,7 @@ class TestGeminiProvider(unittest.TestCase):
             text="Business analysis successful."
         )
 
-        result = ask_business_question(
-            "Analyze sales", self.orders
-        )
+        result = ask_demo_question("sales")
 
         self.assertEqual(
             result, "Business analysis successful."
@@ -81,7 +79,7 @@ class TestGeminiProvider(unittest.TestCase):
         self.assertEqual(args["model"], "test-model")
         self.assertEqual(
             payload["business_metrics"]["sales"]["total_order_value"],
-            12000
+            62000
         )
         self.assertEqual(
             payload["user_question"], "Analyze sales"
@@ -94,21 +92,21 @@ class TestGeminiProvider(unittest.TestCase):
         with self.assertRaisesRegex(
             AIProviderError, "empty response"
         ):
-            ask_business_question("Analyze sales", self.orders)
+            ask_demo_question("sales")
 
     def test_timeout(self):
         self.generate.side_effect = TimeoutError()
         with self.assertRaisesRegex(
             AIProviderError, "TimeoutError"
         ):
-            ask_business_question("Analyze sales", self.orders)
+            ask_demo_question("sales")
 
     def test_api_failure(self):
         self.generate.side_effect = RuntimeError()
         with self.assertRaisesRegex(
             AIProviderError, "RuntimeError"
         ):
-            ask_business_question("Analyze sales", self.orders)
+            ask_demo_question("sales")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,12 @@ import json
 import os
 
 from ai_engine import build_ai_prompt
+from privacy_policy import (
+    DataSource,
+    PrivacyPolicyError,
+    prepare_external_demo_request,
+    validate_external_prompt,
+)
 
 
 class AIProviderError(Exception):
@@ -45,6 +51,11 @@ class OpenAIProvider:
             raise AIProviderError("OPENAI_MODEL is not configured.")
 
     def generate(self, prompt):
+        try:
+            prompt = validate_external_prompt(prompt)
+        except PrivacyPolicyError as error:
+            raise AIProviderError(str(error)) from None
+
         try:
             from openai import OpenAI
 
@@ -92,6 +103,11 @@ class GeminiProvider:
 
     def generate(self, prompt):
         try:
+            prompt = validate_external_prompt(prompt)
+        except PrivacyPolicyError as error:
+            raise AIProviderError(str(error)) from None
+
+        try:
             from google import genai
             from google.genai import types
 
@@ -136,12 +152,43 @@ def get_provider():
         return GeminiProvider()
 
     raise AIProviderError(
-        f"AI provider '{provider}' is not configured."
+        "Unsupported AI provider configuration."
     )
 
 
 def ask_business_question(question, orders):
-    prompt = build_ai_prompt(question, orders)
-    provider = get_provider()
+    """Analyze business data locally without external AI access."""
 
-    return provider.generate(prompt)
+    provider_name = os.getenv(
+        "AI_PROVIDER", "mock"
+    ).strip().lower()
+
+    if provider_name in ("openai", "gemini"):
+        raise AIProviderError(
+            "External AI is restricted to the approved "
+            "synthetic demonstration workflow."
+        )
+
+    if provider_name != "mock":
+        raise AIProviderError(
+            "Unsupported AI provider configuration."
+        )
+
+    prompt = build_ai_prompt(question, orders)
+
+    return MockProvider().generate(prompt)
+
+
+def ask_demo_question(question_id):
+    """Generate an answer using approved synthetic data only."""
+
+    try:
+        question, orders = prepare_external_demo_request(
+            DataSource.DEMO, question_id
+        )
+    except PrivacyPolicyError as error:
+        raise AIProviderError(str(error)) from None
+
+    prompt = build_ai_prompt(question, orders)
+
+    return get_provider().generate(prompt)

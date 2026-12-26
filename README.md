@@ -22,7 +22,10 @@ The project separates deterministic financial calculations from AI-generated exp
 - Company and currency consistency validation
 - Reusable CSV loader with ERPNext column aliases
 - Unified analytics across all reporting modules
-- Natural language business questions
+- Approved natural-language demonstration questions
+- Local analysis of private CSV and ERPNext datasets
+- Explicit data source configuration
+- Multi-layer external AI privacy enforcement
 - Mock, Gemini and OpenAI provider architecture
 - Read-only ERPNext REST API connector
 - Paginated Sales Order retrieval with scope validation
@@ -48,20 +51,27 @@ The project separates deterministic financial calculations from AI-generated exp
 
 ```mermaid
 flowchart TD
-    A[CSV Dataset] --> B[Reusable Data Loader]
-    B --> C[Financial and Scope Validation]
-    C --> D[Business Analytics Engine]
-    D --> E[Sales Analysis]
-    D --> F[Customer Analysis]
-    D --> G[Business Health]
-    D --> H[AI Prompt Builder]
-    H --> I[AI Provider Layer]
-    I --> J[Mock Provider]
-    I --> K[Gemini Provider]
-    I --> L[OpenAI Provider]
-    M[ERPNext REST API] --> N[Read-only Connector]
-    N -. Planned application integration .-> C
+    A[Synthetic Demo Data] --> D[Data Source Selection]
+    B[Private CSV] --> D
+    C[ERPNext REST API] --> R[Read-only Connector]
+    R --> D
+    D --> V[Financial and Scope Validation]
+    V --> E[Unified Analytics Engine]
+    E --> F[Sales Analysis]
+    E --> G[Customer Analysis]
+    E --> H[Business Health]
+    E --> I[Local Summary Provider]
+
+    J[Approved Demo Question] --> K[Privacy Policy]
+    L[Internal Synthetic Dataset] --> K
+    K --> M[Validated AI Prompt]
+    M --> N[Provider Privacy Validation]
+    N --> O[Gemini]
+    N --> P[OpenAI]
 ```
+
+Private CSV and ERPNext datasets are processed locally.
+External AI requests use a separate synthetic-only workflow.
 
 ## Project Structure
 
@@ -75,6 +85,7 @@ erpnext-ai-assistant/
     data_loader.py
     ai_engine.py
     ai_provider.py
+    privacy_policy.py
     erpnext_connector.py
     sales_analyzer.py
     customer_analyzer.py
@@ -106,12 +117,12 @@ python -m venv .venv
 
 ## Quick Start
 
-The application uses the bundled synthetic dataset by default.
+The application uses an internal synthetic dataset by default when no alternative data source is configured.
 
 No API key is required for the mock provider.
 
 ```powershell
-Remove-Item Env:SALES_CSV_FILE -ErrorAction SilentlyContinue
+$env:BUSINESS_DATA_SOURCE = "demo"
 $env:AI_PROVIDER = "mock"
 .\.venv\Scripts\python.exe assistant.py
 ```
@@ -137,7 +148,7 @@ $env:AI_PROVIDER = "mock"
 | Pending Billing Orders | 0 |
 | Pending Delivery Rate | 50% |
 | Total Customers | 3 |
-| Top Customer | Demo Customer A |
+| Top Customer | Customer A |
 | Highest-value Order | DEMO-0002 |
 | Highest Order Value | 25,000 |
 | Delivery Attention Level | HIGH |
@@ -159,7 +170,7 @@ Order values do not represent recognized revenue, profit or outstanding receivab
 Use the bundled synthetic dataset for external AI demonstrations.
 
 ```powershell
-Remove-Item Env:SALES_CSV_FILE -ErrorAction SilentlyContinue
+$env:BUSINESS_DATA_SOURCE = "demo"
 $env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "Gemini API key" -AsSecureString)).Password
 $env:GEMINI_MODEL = "gemini-3.5-flash-lite"
 $env:AI_PROVIDER = "gemini"
@@ -169,7 +180,7 @@ $env:AI_PROVIDER = "gemini"
 ### OpenAI
 
 ```powershell
-Remove-Item Env:SALES_CSV_FILE -ErrorAction SilentlyContinue
+$env:BUSINESS_DATA_SOURCE = "demo"
 $env:OPENAI_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "OpenAI API key" -AsSecureString)).Password
 $env:OPENAI_MODEL = Read-Host "OpenAI model"
 $env:AI_PROVIDER = "openai"
@@ -192,30 +203,98 @@ ERPNext-style column aliases are also supported.
 Optional company and currency columns must appear together. Scoped datasets must contain a consistent company and currency.
 
 ```powershell
+$env:BUSINESS_DATA_SOURCE = "csv"
 $env:AI_PROVIDER = "mock"
 $env:SALES_CSV_FILE = "your_local_orders.csv"
 .\.venv\Scripts\python.exe assistant.py
 ```
 
-The main CLI blocks external AI providers when a custom dataset is configured.
+Private CSV datasets are restricted to local analysis. External AI requests are blocked before prompt construction through the generic business-question workflow.
 
-## ERPNext Connector
+## Data Source Configuration
 
-The connector currently supports:
+| Source | Configuration | Local Analysis | External AI |
+|---|---|---|---|
+| Synthetic demo | demo | Supported | Approved questions only |
+| Private CSV | csv | Supported | Blocked |
+| ERPNext | erpnext | Supported | Blocked |
 
-- HTTPS endpoint validation
-- Environment-based token authentication
-- Read-only GET requests
-- Restricted endpoint access
+Set `BUSINESS_DATA_SOURCE` explicitly to select a source.
+
+When this variable is absent, the application selects CSV
+if `SALES_CSV_FILE` is configured; otherwise it selects demo.
+
+Invalid source configurations are rejected.
+Failed ERPNext requests never silently fall back to demo data.
+
+## ERPNext Integration
+
+The application integrates a read-only ERPNext REST API connector
+with its unified analytics and reporting engine.
+
+### Implemented capabilities
+
+- HTTPS endpoint validation and token authentication
+- Restricted read-only GET requests
 - Authentication and permission error handling
 - Request timeouts and redirect rejection
 - Paginated Sales Order retrieval
-- Company, currency and date-range filtering
+- Company, currency and transaction-date filtering
+- Submitted Sales Order selection
 - Duplicate and response validation
+- Financial and dataset consistency validation
+- Local sales, customer and business health analysis
 
-Connector behavior has been tested using simulated HTTP responses.
+### Configuration
 
-Live ERPNext connectivity and integration with the main application remain pending.
+Use an authorized ERPNext test environment and a dedicated
+API user with minimum required Sales Order read permissions.
+
+```powershell
+$env:BUSINESS_DATA_SOURCE = "erpnext"
+$env:AI_PROVIDER = "mock"
+
+$env:ERPNEXT_BASE_URL = "https://erp.example.com"
+$env:ERPNEXT_API_KEY = Read-Host "ERPNext API key"
+$env:ERPNEXT_API_SECRET = [System.Net.NetworkCredential]::new("", (Read-Host "ERPNext API secret" -AsSecureString)).Password
+
+$env:ERPNEXT_COMPANY = "Your Company"
+$env:ERPNEXT_CURRENCY = "NPR"
+$env:ERPNEXT_FROM_DATE = "2026-12-01"
+$env:ERPNEXT_TO_DATE = "2026-12-31"
+
+.\.venv\Scripts\python.exe assistant.py
+```
+
+Replace the example configuration with authorized test-site settings.
+Never commit real credentials or confidential business records.
+
+The connector and application integration have passed automated
+testing using simulated HTTP responses. Live ERPNext validation
+remains pending.
+
+## External AI Privacy Architecture
+
+The application deliberately separates private business analytics
+from external generative AI demonstrations.
+
+| Protection layer | Responsibility |
+|---|---|
+| Source selection | Identifies demo, CSV or ERPNext data |
+| Application workflow | Blocks external AI for private sources |
+| Generic business entry point | Allows local processing only |
+| Central privacy policy | Restricts external requests to approved synthetic data and questions |
+| Provider validation | Rejects prompts that differ from approved synthetic requests |
+| Error handling | Avoids exposing unsupported configuration values |
+
+The external demonstration workflow accepts six approved
+business questions instead of unrestricted free-text input.
+
+Private business datasets remain available for deterministic
+local analysis without being submitted to external AI providers.
+
+These are application-level safeguards, not a complete
+security sandbox or a guarantee of regulatory compliance.
 
 ## Automated Testing
 
@@ -225,7 +304,9 @@ Run the complete regression suite:
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Latest recorded results:
+### Latest verified results
+
+**26 December 2026: 258/258 automated tests passed.**
 
 | Test Suite | Passed |
 |---|---:|
@@ -240,11 +321,26 @@ Latest recorded results:
 | Dataset scope tests | 12 |
 | Unified reporting tests | 15 |
 | CSV loader tests | 23 |
-| Total | 171/171 |
+| Central privacy policy tests | 20 |
+| Provider privacy tests | 16 |
+| Application workflow tests | 20 |
+| ERPNext integration tests | 25 |
+| Privacy boundary tests | 6 |
+| **Total** | **258/258** |
 
-An additional 19 functional checks passed, covering the interactive application, standalone reports, CSV validation, error handling and the CLI privacy restriction.
+The complete suite passed in 2.353 seconds in the recorded
+local development environment.
 
-These functional checks were executed separately from the automated regression suite.
+Additional verification:
+
+- Eight configuration edge-case checks passed separately.
+- Dependency compatibility check passed.
+- Python syntax validation passed.
+- Git diff validation passed.
+
+External provider and ERPNext HTTP tests use simulated responses.
+Automated test success does not establish live-service availability,
+production readiness or complete security coverage.
 
 ## Financial Accuracy and Data Privacy
 
@@ -256,7 +352,9 @@ These functional checks were executed separately from the automated regression s
 - Credentials are configured through environment variables.
 - Private datasets and credential files are excluded through Git ignore rules.
 - The public repository contains synthetic sample data.
-- External AI is restricted for custom datasets through the main CLI.
+- External AI is restricted to approved synthetic demonstration requests.
+- Private CSV and ERPNext analysis remains local.
+- Generic business requests cannot initialize external AI providers.
 
 ## Current Limitations
 
@@ -268,7 +366,9 @@ These functional checks were executed separately from the automated regression s
 - CSV transaction-date validation is not yet implemented.
 - Order status rules require validation against live ERPNext behavior.
 - Operational attention indicators are not comprehensive financial risk assessments.
-- AI instructions and CLI restrictions do not guarantee complete privacy or AI accuracy.
+- Application-level privacy controls do not guarantee complete system security or AI accuracy.
+- Live pagination completeness and ERPNext monetary precision require further validation.
+- The application currently provides a command-line interface rather than a production web service.
 
 Do not submit confidential business information to external AI providers without appropriate authorization and privacy controls.
 
@@ -284,8 +384,9 @@ Do not submit confidential business information to external AI providers without
 - [x] Advanced financial and operational analytics
 - [x] Unified reporting architecture
 - [x] Extended automated regression testing
-- [ ] Live ERPNext integration and validation
-- [ ] Enhanced AI privacy controls
+- [x] ERPNext application integration with simulated HTTP testing
+- [ ] Live ERPNext connectivity validation
+- [x] Enhanced AI privacy controls and boundary tests
 - [ ] Live OpenAI validation
 - [ ] Interactive web dashboard
 - [ ] Inventory and financial intelligence
@@ -295,9 +396,19 @@ Do not submit confidential business information to external AI providers without
 
 ## Project Status
 
-Actively under development as an independent software engineering project.
+Actively under development as an independent software
+engineering portfolio project.
 
-The current milestone delivers a tested CSV-based business analytics application, modular AI integration and a read-only ERPNext connector foundation.
+The current milestone delivers a tested business analytics
+application supporting synthetic data, private CSV datasets
+and read-only ERPNext integration.
+
+It includes deterministic financial calculations, unified
+reporting, modular AI providers and a synthetic-only
+external AI privacy architecture.
+
+The next milestones focus on live integration validation,
+an interactive web dashboard and deployment readiness.
 
 ## Author
 
